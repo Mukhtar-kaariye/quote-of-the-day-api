@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quote of the Day</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --border: #e2ddd3;
+      --text: #222629;
+      --muted: #656b70;
+      --accent: #2c4c43;
+      --accent-hover: #213a33;
+      --danger: #9a3434;
+      --ok: #2e6f4e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    nav a:hover {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    .health {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #b7b1a5;
+    }
+
+    .dot.ok {
+      background-color: var(--ok);
+    }
+
+    .dot.bad {
+      background-color: var(--danger);
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #d4cfc4;
+      border-radius: 4px;
+      background-color: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 4px;
+      border: 1px solid #d4cfc4;
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background-color: #f3f0ea;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.link-danger {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 6px;
+      font-size: 13px;
+    }
+
+    button.link-danger:hover {
+      text-decoration: underline;
+      background: transparent;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+
+    .quote-card {
+      padding: 34px 28px 26px;
+    }
+
+    blockquote {
+      margin: 0 0 14px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 25px;
+      line-height: 1.42;
+      color: #1a1d1f;
+    }
+
+    .author {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-size: 13px;
+      min-height: 19px;
+      color: var(--muted);
+    }
+
+    .status-line.error {
+      color: var(--danger);
+    }
+
+    .status-line.ok {
+      color: var(--ok);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+
+    .quote-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .quote-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 13px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .quote-item:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .quote-item-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15.5px;
+      margin: 0 0 3px;
+    }
+
+    .quote-item-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    footer {
+      margin-top: 32px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 520px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .key-row {
+        flex-wrap: wrap;
+      }
+      blockquote {
+        font-size: 21px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1 class="brand">Quote of the Day</h1>
+      <nav>
+        <span class="health">
+          <span id="healthDot" class="dot"></span>
+          <span id="healthText">Checking…</span>
+        </span>
+        <a href="/docs">API Docs</a>
+      </nav>
+    </header>
+
+    <section class="card" aria-label="API key">
+      <p class="section-label">Access Key</p>
+      <div class="key-row">
+        <input id="apiKeyInput" type="password" placeholder="Enter your user or admin API key" autocomplete="off">
+        <button id="toggleKeyBtn" type="button">Show</button>
+        <button id="saveKeyBtn" type="button" class="primary">Use key</button>
+        <button id="clearKeyBtn" type="button">Clear</button>
+      </div>
+      <p id="keyHint" class="hint">Stored only in this browser tab. Required for /v1/quotes endpoints.</p>
+    </section>
+
+    <section class="card quote-card" aria-label="Quote viewer">
+      <p id="quoteKind" class="section-label">Quote</p>
+      <blockquote id="quoteText">Enter your API key above, then choose Today's quote or Random quote.</blockquote>
+      <p id="quoteAuthor" class="author"></p>
+      <div class="actions">
+        <button id="dailyBtn" type="button" class="primary">Today's quote</button>
+        <button id="randomBtn" type="button">Random quote</button>
+        <button id="loadAllBtn" type="button">Show all quotes</button>
+      </div>
+      <p id="viewerStatus" class="status-line" role="status"></p>
+    </section>
+
+    <section class="card" aria-label="Add a quote">
+      <p class="section-label">Add a Quote (Admin Key Only)</p>
+      <form id="addForm" class="form-grid">
+        <div>
+          <label for="newQuoteText">Quote</label>
+          <textarea id="newQuoteText" placeholder="Write a short quote (5–300 characters)" required></textarea>
+        </div>
+        <div>
+          <label for="newQuoteAuthor">Author</label>
+          <input id="newQuoteAuthor" type="text" placeholder="Name (2–100 characters)" required>
+        </div>
+        <div>
+          <button type="submit" class="primary">Add quote</button>
+        </div>
+      </form>
+      <p id="formStatus" class="status-line" role="status"></p>
+    </section>
+
+    <section id="listCard" class="card" hidden aria-label="All quotes">
+      <p class="section-label">All Stored Quotes</p>
+      <ul id="quoteList" class="quote-list"></ul>
+    </section>
+
+    <footer>
+      Quote-of-the-Day Service &middot; REST API v1
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "qotd_api_key";
+
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const keyHint = document.getElementById("keyHint");
+    const quoteKind = document.getElementById("quoteKind");
+    const quoteText = document.getElementById("quoteText");
+    const quoteAuthor = document.getElementById("quoteAuthor");
+    const viewerStatus = document.getElementById("viewerStatus");
+    const formStatus = document.getElementById("formStatus");
+    const listCard = document.getElementById("listCard");
+    const quoteList = document.getElementById("quoteList");
+    const healthDot = document.getElementById("healthDot");
+    const healthText = document.getElementById("healthText");
+
+    function getApiKey() {
+      return sessionStorage.getItem(STORAGE_KEY) || "";
+    }
+
+    function setStatus(el, message, kind) {
+      el.textContent = message || "";
+      el.className = "status-line" + (kind ? " " + kind : "");
+    }
+
+    function updateKeyHint() {
+      if (getApiKey()) {
+        keyHint.textContent = "Key active for this browser tab. Requests will include the X-API-Key header.";
+      } else {
+        keyHint.textContent = "Stored only in this browser tab. Required for /v1/quotes endpoints.";
+      }
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      const key = getApiKey();
+      if (key) {
+        headers["X-API-Key"] = key;
+      }
+      if (options.body) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      let data = null;
+      if (res.status !== 204) {
+        try {
+          data = await res.json();
+        } catch (_err) {
+          data = null;
+        }
+      }
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) || ("Request failed (" + res.status + ")");
+        const error = new Error(res.status + ": " + msg);
+        error.status = res.status;
+        throw error;
+      }
+      return data;
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        if (res.ok) {
+          healthDot.className = "dot ok";
+          healthText.textContent = "Service online";
+          return;
+        }
+      } catch (_err) {
+        // Handled below.
+      }
+      healthDot.className = "dot bad";
+      healthText.textContent = "Unavailable";
+    }
+
+    function renderQuote(label, quote) {
+      quoteKind.textContent = label;
+      quoteText.textContent = "\u201C" + quote.text + "\u201D";
+      quoteAuthor.textContent = "\u2014 " + quote.author + "  (id #" + quote.id + ")";
+    }
+
+    async function fetchSingle(path, label) {
+      setStatus(viewerStatus, "Loading…", "");
+      try {
+        const quote = await apiFetch(path);
+        renderQuote(label, quote);
+        setStatus(viewerStatus, "", "");
+      } catch (err) {
+        setStatus(viewerStatus, err.message, "error");
+      }
+    }
+
+    async function loadAllQuotes() {
+      setStatus(viewerStatus, "Loading list…", "");
+      try {
+        const items = await apiFetch("/v1/quotes");
+        quoteList.textContent = "";
+        listCard.hidden = false;
+
+        if (!items.length) {
+          const empty = document.createElement("li");
+          empty.className = "quote-item-meta";
+          empty.textContent = "No quotes saved yet.";
+          quoteList.appendChild(empty);
+        } else {
+          for (const q of items) {
+            const li = document.createElement("li");
+            li.className = "quote-item";
+
+            const body = document.createElement("div");
+            const pText = document.createElement("p");
+            pText.className = "quote-item-text";
+            pText.textContent = "\u201C" + q.text + "\u201D";
+
+            const pMeta = document.createElement("p");
+            pMeta.className = "quote-item-meta";
+            pMeta.textContent = q.author + " \u00B7 #" + q.id + " \u00B7 added by " + q.created_by;
+
+            body.appendChild(pText);
+            body.appendChild(pMeta);
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "link-danger";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", async () => {
+              try {
+                await apiFetch("/v1/quotes/" + q.id, { method: "DELETE" });
+                setStatus(viewerStatus, "Deleted quote #" + q.id + ".", "ok");
+                await loadAllQuotes();
+              } catch (err) {
+                setStatus(viewerStatus, err.message, "error");
+              }
+            });
+
+            li.appendChild(body);
+            li.appendChild(delBtn);
+            quoteList.appendChild(li);
+          }
+        }
+        setStatus(viewerStatus, "Loaded " + items.length + " quotes.", "ok");
+      } catch (err) {
+        setStatus(viewerStatus, err.message, "error");
+      }
+    }
+
+    document.getElementById("toggleKeyBtn").addEventListener("click", (e) => {
+      const hidden = apiKeyInput.type === "password";
+      apiKeyInput.type = hidden ? "text" : "password";
+      e.currentTarget.textContent = hidden ? "Hide" : "Show";
+    });
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      const value = apiKeyInput.value.trim();
+      if (!value) {
+        setStatus(viewerStatus, "Please enter an API key first.", "error");
+        return;
+      }
+      sessionStorage.setItem(STORAGE_KEY, value);
+      updateKeyHint();
+      fetchSingle("/v1/quotes/daily", "Today's quote");
+    });
+
+    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(STORAGE_KEY);
+      apiKeyInput.value = "";
+      listCard.hidden = true;
+      updateKeyHint();
+      setStatus(viewerStatus, "Key cleared.", "");
+    });
+
+    document.getElementById("dailyBtn").addEventListener("click", () => {
+      fetchSingle("/v1/quotes/daily", "Today's quote");
+    });
+
+    document.getElementById("randomBtn").addEventListener("click", () => {
+      fetchSingle("/v1/quotes/random", "Random quote");
+    });
+
+    document.getElementById("loadAllBtn").addEventListener("click", loadAllQuotes);
+
+    document.getElementById("addForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = document.getElementById("newQuoteText").value.trim();
+      const author = document.getElementById("newQuoteAuthor").value.trim();
+      setStatus(formStatus, "Saving…", "");
+      try {
+        const saved = await apiFetch("/v1/quotes", {
+          method: "POST",
+          body: JSON.stringify({ text, author }),
+        });
+        document.getElementById("newQuoteText").value = "";
+        document.getElementById("newQuoteAuthor").value = "";
+        renderQuote("Just added", saved);
+        setStatus(formStatus, "Saved quote #" + saved.id + ".", "ok");
+        if (!listCard.hidden) {
+          await loadAllQuotes();
+        }
+      } catch (err) {
+        setStatus(formStatus, err.message, "error");
+      }
+    });
+
+    // Restore key for the current tab on reload.
+    const existing = getApiKey();
+    if (existing) {
+      apiKeyInput.value = existing;
+      fetchSingle("/v1/quotes/daily", "Today's quote");
+    }
+    updateKeyHint();
+    checkHealth();
+  </script>
+</body>
+</html>

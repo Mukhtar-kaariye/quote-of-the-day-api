@@ -1,12 +1,13 @@
 """Main FastAPI application for the Quote-of-the-Day API."""
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 import time
 import uuid
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from src import database
 from src.auth import require_admin, require_user
@@ -132,6 +133,15 @@ async def request_logging_and_rate_limit(request: Request, call_next):
         },
     )
     return response
+
+
+STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def web_ui() -> FileResponse:
+    """Serve the simple human-friendly web page for the API."""
+    return FileResponse(STATIC_INDEX)
 
 
 @app.get("/health", response_model=HealthOut, tags=["System"])
