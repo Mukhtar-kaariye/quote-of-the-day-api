@@ -36,43 +36,66 @@
     }
 
     .page {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
-      padding: 36px 20px 64px;
+      padding: 32px 20px 56px;
     }
 
-    header {
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+    }
+
+    .site-header {
+      background-color: #1f3a33;
+      color: #f7f5f0;
+      border-bottom: 3px solid #c7a969;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
     }
 
     .brand {
       font-family: Georgia, "Times New Roman", serif;
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 700;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.01em;
       margin: 0;
-      color: #1c2023;
+      color: #ffffff;
     }
 
     .subtitle {
-      font-size: 13px;
-      color: var(--muted);
+      font-size: 12.5px;
+      color: #c8d6d1;
       margin: 2px 0 0;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     nav a {
       display: inline-block;
-      padding: 7px 13px;
-      border: 1px solid var(--border-strong);
+      padding: 7px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
       border-radius: 6px;
-      background: var(--surface);
-      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f7f5f0;
       font-size: 13px;
       font-weight: 500;
       text-decoration: none;
@@ -80,8 +103,8 @@
     }
 
     nav a:hover {
-      background: var(--surface-soft);
-      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #c7a969;
     }
 
     .card {
@@ -334,17 +357,86 @@
       color: #363c40;
     }
 
-    footer {
-      margin-top: 28px;
-      font-size: 12.5px;
-      color: var(--muted);
-      text-align: center;
+    .site-footer {
+      background-color: #1a2f29;
+      color: #d6dfd9;
+      border-top: 1px solid #2b4a41;
+      margin-top: auto;
     }
 
-    @media (max-width: 560px) {
-      header {
+    .footer-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 24px 20px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 24px;
+    }
+
+    .footer-brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 6px;
+    }
+
+    .footer-desc {
+      font-size: 13px;
+      color: #b7c6bf;
+      margin: 0;
+      max-width: 300px;
+    }
+
+    .footer-heading {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #c7a969;
+      margin: 0 0 8px;
+    }
+
+    .footer-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 5px;
+      font-size: 13px;
+      color: #c8d6d1;
+    }
+
+    .footer-list a {
+      color: #d6dfd9;
+      text-decoration: none;
+    }
+
+    .footer-list a:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .footer-bottom {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 24px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: #9eb2aa;
+    }
+
+    @media (max-width: 640px) {
+      .header-inner {
         flex-direction: column;
         align-items: flex-start;
+      }
+      .footer-inner {
+        grid-template-columns: 1fr;
       }
       .key-row,
       .form-row {
@@ -364,16 +456,20 @@
   </style>
 </head>
 <body>
-  <div class="page">
-    <header>
+  <header class="site-header">
+    <div class="header-inner">
       <div>
         <h1 class="brand">Quote of the Day</h1>
-        <p class="subtitle">A quiet collection of short quotes.</p>
+        <p class="subtitle">Daily and random quotes served via REST API v1</p>
       </div>
-      <nav>
+      <nav aria-label="Primary">
         <a href="/docs">API Docs</a>
+        <a href="/openapi.json">OpenAPI</a>
       </nav>
-    </header>
+    </div>
+  </header>
+
+  <main class="page">
 
     <section class="card key-bar" aria-label="API key">
       <div class="key-row">
@@ -429,11 +525,36 @@
       </form>
       <p id="formStatus" class="status-line" role="status"></p>
     </section>
+  </main>
 
-    <footer>
-      Quote-of-the-Day Service &middot; REST API v1
-    </footer>
-  </div>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-brand">Quote of the Day</p>
+        <p class="footer-desc">A small, secure REST web service for serving daily and random inspirational quotes.</p>
+      </div>
+      <div>
+        <p class="footer-heading">Documentation</p>
+        <ul class="footer-list">
+          <li><a href="/docs">Interactive API Docs</a></li>
+          <li><a href="/openapi.json">OpenAPI 3.1 Spec</a></li>
+          <li><a href="/health">Health Endpoint</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer-heading">Service Info</p>
+        <ul class="footer-list">
+          <li>API Prefix: /v1</li>
+          <li>Auth: X-API-Key header</li>
+          <li>Rate Limit: 60 req / min</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Quote-of-the-Day Service</span>
+      <span>Python &middot; FastAPI &middot; SQLite</span>
+    </div>
+  </footer>
 
   <script>
     const STORAGE_KEY = "qotd_api_key";

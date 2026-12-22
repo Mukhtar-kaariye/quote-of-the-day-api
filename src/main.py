@@ -157,38 +157,56 @@ DOCS_STYLE = """
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
+  .qotd-docs-header {
+    background: #1f3a33;
+    color: #f7f5f0;
+    border-bottom: 3px solid #c7a969;
+  }
   .qotd-docs-bar {
     max-width: 1120px;
     margin: 0 auto;
-    padding: 22px 20px 8px;
+    padding: 18px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    border-bottom: 1px solid var(--border);
   }
   .qotd-docs-bar a {
-    padding: 7px 13px;
-    border: 1px solid #cfc8ba;
+    padding: 7px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 6px;
-    background: var(--surface);
-    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f7f5f0;
     font-size: 13px;
     font-weight: 500;
     text-decoration: none;
   }
   .qotd-docs-bar a:hover {
-    border-color: var(--accent);
-    background: #faf8f4;
+    border-color: #c7a969;
+    background: rgba(255, 255, 255, 0.18);
   }
-  .qotd-docs-bar span {
+  .qotd-docs-title {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
-    color: #1c2023;
+    color: #ffffff;
+  }
+  .qotd-docs-sub {
+    font-size: 12.5px;
+    color: #c8d6d1;
+    margin-top: 2px;
+  }
+  .qotd-docs-footer {
+    background: #1a2f29;
+    color: #9eb2aa;
+    border-top: 1px solid #2b4a41;
+    margin-top: 48px;
+    padding: 18px 24px;
+    font-size: 12.5px;
+    text-align: center;
   }
   .swagger-ui .topbar { display: none !important; }
-  .swagger-ui .wrapper { max-width: 1120px; padding: 0 20px; }
+  .swagger-ui .wrapper { max-width: 1120px; padding: 0 24px; }
   .swagger-ui .info { margin: 28px 0 20px !important; }
   .swagger-ui .info .title {
     font-family: Georgia, "Times New Roman", serif !important;
@@ -196,13 +214,20 @@ DOCS_STYLE = """
     font-size: 30px !important;
   }
   .swagger-ui .info .title small {
-    background: #e9e4da !important;
-    color: #363c40 !important;
+    background: #e4ded2 !important;
+    color: #222629 !important;
     border-radius: 6px !important;
+    padding: 4px 10px !important;
+  }
+  .swagger-ui .info .title small pre {
+    color: #222629 !important;
   }
   .swagger-ui .info .title small.version-stamp {
     background: var(--accent) !important;
-    color: #fff !important;
+    color: #ffffff !important;
+  }
+  .swagger-ui .info .title small.version-stamp pre {
+    color: #ffffff !important;
   }
   .swagger-ui .info p, .swagger-ui .info a { color: var(--muted) !important; }
   .swagger-ui .scheme-container {
@@ -263,12 +288,23 @@ DOCS_STYLE = """
     background: var(--surface) !important;
     border: 1px solid var(--border) !important;
     border-radius: 10px !important;
-    margin-bottom: 40px !important;
+    margin-bottom: 24px !important;
   }
 </style>
-<div class="qotd-docs-bar">
-  <span>Quote of the Day &middot; API Reference</span>
-  <a href="/">&larr; Back to app</a>
+<div class="qotd-docs-header">
+  <div class="qotd-docs-bar">
+    <div>
+      <div class="qotd-docs-title">Quote of the Day &middot; API Reference</div>
+      <div class="qotd-docs-sub">Interactive OpenAPI 3.1 documentation for REST API v1</div>
+    </div>
+    <a href="/">&larr; Back to app</a>
+  </div>
+</div>
+"""
+
+DOCS_FOOTER = """
+<div class="qotd-docs-footer">
+  &copy; 2026 Quote-of-the-Day Service &middot; REST API v1 &middot; Python &middot; FastAPI &middot; SQLite
 </div>
 """
 
@@ -286,7 +322,11 @@ def custom_docs() -> HTMLResponse:
         openapi_url=app.openapi_url or "/openapi.json",
         title="Quote-of-the-Day API — Docs",
     )
-    html = swagger.body.decode("utf-8").replace("<body>", f"<body>{DOCS_STYLE}", 1)
+    html = (
+        swagger.body.decode("utf-8")
+        .replace("<body>", f"<body>{DOCS_STYLE}", 1)
+        .replace("</body>", f"{DOCS_FOOTER}</body>", 1)
+    )
     return HTMLResponse(content=html)
 
 
