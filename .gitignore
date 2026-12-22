@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Environment variables / secrets (NEVER commit these!)
+.env
+.env.*
+!.env.example
+
+# Local SQLite database files
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
