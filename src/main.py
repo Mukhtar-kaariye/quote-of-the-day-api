@@ -1,0 +1,110 @@
+"""Main FastAPI application for the Quote-of-the-Day API."""
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from src import database
+from src.schemas import ErrorResponse, HealthOut, QuoteCreate, QuoteOut
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Run startup tasks before serving requests."""
+    database.init_db()
+    yield
+
+
+app = FastAPI(
+    title="Quote-of-the-Day API",
+    version="0.1.0",
+    description="A small REST service for serving inspirational quotes.",
+    lifespan=lifespan,
+)
+
+
+def error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    """Return errors in one consistent JSON format."""
+    body = ErrorResponse(error={"code": code, "message": message})
+    return JSONResponse(status_code=status_code, content=body.model_dump())
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
+    return error_response(exc.status_code, f"HTTP_{exc.status_code}", str(exc.detail))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    first_error = exc.errors()[0] if exc.errors() else {}
+    field = ".".join(str(part) for part in first_error.get("loc", []) if part != "body")
+    msg = first_error.get("msg", "Invalid input")
+    message = f"{field}: {msg}" if field else msg
+    return error_response(status.HTTP_422_UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", message)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    return error_response(
+        status.HTTP_500_INTERNAL_SERVER_ERROR,
+        "INTERNAL_ERROR",
+        "An unexpected error occurred.",
+    )
+
+
+@app.get("/health", response_model=HealthOut, tags=["System"])
+def health_check() -> HealthOut:
+    """Simple check to confirm the API is running."""
+    return HealthOut(status="ok")
+
+
+@app.get("/v1/quotes/random", response_model=QuoteOut, tags=["Quotes"])
+def get_random_quote() -> QuoteOut:
+    """Return a random quote."""
+    quote = database.get_random_quote()
+    if quote is None:
+        raise HTTPException(status_code=404, detail="No quotes available.")
+    return QuoteOut(**quote)
+
+
+@app.get("/v1/quotes/daily", response_model=QuoteOut, tags=["Quotes"])
+def get_daily_quote() -> QuoteOut:
+    """Return today's quote (same quote for the entire day)."""
+    quote = database.get_daily_quote()
+    if quote is None:
+        raise HTTPException(status_code=404, detail="No quotes available.")
+    return QuoteOut(**quote)
+
+
+@app.get("/v1/quotes", response_model=list[QuoteOut], tags=["Quotes"])
+def list_quotes() -> list[QuoteOut]:
+    """Return all quotes."""
+    return [QuoteOut(**row) for row in database.list_quotes()]
+
+
+@app.post(
+    "/v1/quotes",
+    response_model=QuoteOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Quotes"],
+)
+def create_quote(payload: QuoteCreate) -> QuoteOut:
+    """Add a new quote (admin authentication will be added in Step 5)."""
+    saved = database.add_quote(payload.text, payload.author, created_by="pending-auth")
+    return QuoteOut(**saved)
+
+
+@app.delete(
+    "/v1/quotes/{quote_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Quotes"],
+)
+def remove_quote(quote_id: int) -> None:
+    """Delete a quote by id (admin authentication will be added in Step 5)."""
+    deleted = database.delete_quote(quote_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Quote not found.")
