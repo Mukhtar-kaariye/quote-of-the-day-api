@@ -14,6 +14,22 @@ STARTER_QUOTES = [
     ("Simplicity is the soul of efficiency.", "Austin Freeman", "system"),
     ("Programs must be written for people to read.", "Harold Abelson", "system"),
     ("First, solve the problem. Then, write the code.", "John Johnson", "system"),
+    ("Talk is cheap. Show me the code.", "Linus Torvalds", "system"),
+    ("Make it work, make it right, make it fast.", "Kent Beck", "system"),
+    ("The best way to predict the future is to invent it.", "Alan Kay", "system"),
+    (
+        "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+        "Martin Fowler",
+        "system",
+    ),
+    ("Well begun is half done.", "Aristotle", "system"),
+    ("The journey of a thousand miles begins with one step.", "Lao Tzu", "system"),
+    ("It does not matter how slowly you go as long as you do not stop.", "Confucius", "system"),
+    ("The secret of getting ahead is getting started.", "Mark Twain", "system"),
+    ("Do what you can, with what you have, where you are.", "Theodore Roosevelt", "system"),
+    ("Experience is the name everyone gives to their mistakes.", "Oscar Wilde", "system"),
+    ("Fortune favors the bold.", "Virgil", "system"),
+    ("Knowledge is power.", "Francis Bacon", "system"),
 ]
 
 
