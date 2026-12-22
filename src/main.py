@@ -1,9 +1,9 @@
 """Main FastAPI application for the Quote-of-the-Day API."""
 
-from contextlib import asynccontextmanager
-from pathlib import Path
 import time
 import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -304,7 +304,8 @@ DOCS_STYLE = """
 
 DOCS_FOOTER = """
 <div class="qotd-docs-footer">
-  &copy; 2026 Quote-of-the-Day Service &middot; REST API v1 &middot; Python &middot; FastAPI &middot; SQLite
+  &copy; 2026 Quote-of-the-Day Service &middot; REST API v1
+  &middot; Python &middot; FastAPI &middot; SQLite
 </div>
 """
 
