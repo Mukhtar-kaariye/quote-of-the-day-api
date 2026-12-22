@@ -7,7 +7,8 @@ import uuid
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from src import database
 from src.auth import require_admin, require_user
@@ -29,6 +30,8 @@ app = FastAPI(
     version="0.1.0",
     description="A small REST service for serving inspirational quotes.",
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
 )
 
 
@@ -138,10 +141,153 @@ async def request_logging_and_rate_limit(request: Request, call_next):
 STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
 
+DOCS_STYLE = """
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --border: #e3ded4;
+    --text: #222629;
+    --muted: #656b70;
+    --accent: #2c4c43;
+    --accent-hover: #213a33;
+  }
+  html, body {
+    background: var(--bg) !important;
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .qotd-docs-bar {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 22px 20px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .qotd-docs-bar a {
+    padding: 7px 13px;
+    border: 1px solid #cfc8ba;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .qotd-docs-bar a:hover {
+    border-color: var(--accent);
+    background: #faf8f4;
+  }
+  .qotd-docs-bar span {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: #1c2023;
+  }
+  .swagger-ui .topbar { display: none !important; }
+  .swagger-ui .wrapper { max-width: 1120px; padding: 0 20px; }
+  .swagger-ui .info { margin: 28px 0 20px !important; }
+  .swagger-ui .info .title {
+    font-family: Georgia, "Times New Roman", serif !important;
+    color: #1c2023 !important;
+    font-size: 30px !important;
+  }
+  .swagger-ui .info .title small {
+    background: #e9e4da !important;
+    color: #363c40 !important;
+    border-radius: 6px !important;
+  }
+  .swagger-ui .info .title small.version-stamp {
+    background: var(--accent) !important;
+    color: #fff !important;
+  }
+  .swagger-ui .info p, .swagger-ui .info a { color: var(--muted) !important; }
+  .swagger-ui .scheme-container {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgba(24, 24, 22, 0.03) !important;
+    padding: 16px 20px !important;
+    margin-bottom: 24px !important;
+  }
+  .swagger-ui .opblock-tag {
+    font-family: Georgia, "Times New Roman", serif !important;
+    color: #1c2023 !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  .swagger-ui .opblock {
+    border-radius: 8px !important;
+    box-shadow: 0 1px 2px rgba(24, 24, 22, 0.03) !important;
+    border-width: 1px !important;
+  }
+  .swagger-ui .opblock.opblock-get {
+    background: #f5f9f7 !important;
+    border-color: #c8d9d2 !important;
+  }
+  .swagger-ui .opblock.opblock-get .opblock-summary-method {
+    background: var(--accent) !important;
+  }
+  .swagger-ui .opblock.opblock-post {
+    background: #f4f7f2 !important;
+    border-color: #c5d6bf !important;
+  }
+  .swagger-ui .opblock.opblock-post .opblock-summary-method {
+    background: #3d6b4f !important;
+  }
+  .swagger-ui .opblock.opblock-delete {
+    background: #fbf5f5 !important;
+    border-color: #e4c6c6 !important;
+  }
+  .swagger-ui .opblock.opblock-delete .opblock-summary-method {
+    background: #9a3434 !important;
+  }
+  .swagger-ui .btn.authorize {
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+    border-radius: 6px !important;
+  }
+  .swagger-ui .btn.authorize svg { fill: var(--accent) !important; }
+  .swagger-ui .btn.execute {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    border-radius: 6px !important;
+  }
+  .swagger-ui .btn.execute:hover {
+    background: var(--accent-hover) !important;
+  }
+  .swagger-ui .btn { border-radius: 6px !important; box-shadow: none !important; }
+  .swagger-ui section.models {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    margin-bottom: 40px !important;
+  }
+</style>
+<div class="qotd-docs-bar">
+  <span>Quote of the Day &middot; API Reference</span>
+  <a href="/">&larr; Back to app</a>
+</div>
+"""
+
+
 @app.get("/", include_in_schema=False)
 def web_ui() -> FileResponse:
     """Serve the simple human-friendly web page for the API."""
     return FileResponse(STATIC_INDEX)
+
+
+@app.get("/docs", include_in_schema=False)
+def custom_docs() -> HTMLResponse:
+    """Serve Swagger UI styled to match the web page."""
+    swagger = get_swagger_ui_html(
+        openapi_url=app.openapi_url or "/openapi.json",
+        title="Quote-of-the-Day API — Docs",
+    )
+    html = swagger.body.decode("utf-8").replace("<body>", f"<body>{DOCS_STYLE}", 1)
+    return HTMLResponse(content=html)
 
 
 @app.get("/health", response_model=HealthOut, tags=["System"])
