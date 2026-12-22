@@ -151,3 +151,17 @@ def test_rate_limit_blocks_excess_requests_but_keeps_health_open(client, monkeyp
 
     # Health check must remain reachable even when client is rate-limited.
     assert client.get("/health").status_code == 200
+
+
+def test_openapi_spec_matches_live_app(client):
+    import json
+    from pathlib import Path
+
+    spec_path = Path("docs/openapi.json")
+    assert spec_path.exists()
+    saved_spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    live_spec = client.get("/openapi.json").json()
+    assert saved_spec == live_spec
+    assert saved_spec["info"]["version"] == "1.0.0"
+    assert "401" in saved_spec["paths"]["/v1/quotes/daily"]["get"]["responses"]
+    assert "403" in saved_spec["paths"]["/v1/quotes"]["post"]["responses"]

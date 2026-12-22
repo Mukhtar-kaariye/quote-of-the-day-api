@@ -7,6 +7,7 @@ venv/
 .ruff_cache/
 htmlcov/
 .coverage
+coverage.xml
 
 # Environment variables / secrets (NEVER commit these!)
 .env

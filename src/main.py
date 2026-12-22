@@ -27,12 +27,26 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Quote-of-the-Day API",
-    version="0.1.0",
-    description="A small REST service for serving inspirational quotes.",
+    version="1.0.0",
+    description=(
+        "A small, secure REST service for serving daily and random inspirational quotes. "
+        "Protected endpoints require an API key in the `X-API-Key` header."
+    ),
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
 )
+
+USER_ERROR_RESPONSES = {
+    401: {"model": ErrorResponse, "description": "Missing or invalid API key."},
+    429: {"model": ErrorResponse, "description": "Rate limit exceeded."},
+    503: {"model": ErrorResponse, "description": "API keys are not configured on the server."},
+}
+
+ADMIN_ERROR_RESPONSES = {
+    **USER_ERROR_RESPONSES,
+    403: {"model": ErrorResponse, "description": "Admin API key required."},
+}
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -54,7 +68,7 @@ async def validation_exception_handler(
     field = ".".join(str(part) for part in first_error.get("loc", []) if part != "body")
     msg = first_error.get("msg", "Invalid input")
     message = f"{field}: {msg}" if field else msg
-    return error_response(status.HTTP_422_UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", message)
+    return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, "VALIDATION_ERROR", message)
 
 
 @app.exception_handler(Exception)
@@ -331,7 +345,12 @@ def custom_docs() -> HTMLResponse:
     return HTMLResponse(content=html)
 
 
-@app.get("/health", response_model=HealthOut, tags=["System"])
+@app.get(
+    "/health",
+    response_model=HealthOut,
+    tags=["System"],
+    responses={503: {"model": HealthOut, "description": "Database is unreachable."}},
+)
 def health_check() -> HealthOut | JSONResponse:
     """Confirm the API and SQLite database are both healthy."""
     if not database.check_db():
@@ -342,7 +361,15 @@ def health_check() -> HealthOut | JSONResponse:
     return HealthOut(status="ok", database="ok")
 
 
-@app.get("/v1/quotes/random", response_model=QuoteOut, tags=["Quotes"])
+@app.get(
+    "/v1/quotes/random",
+    response_model=QuoteOut,
+    tags=["Quotes"],
+    responses={
+        **USER_ERROR_RESPONSES,
+        404: {"model": ErrorResponse, "description": "No quotes available."},
+    },
+)
 def get_random_quote(_role: str = Depends(require_user)) -> QuoteOut:
     """Return a random quote."""
     quote = database.get_random_quote()
@@ -351,7 +378,15 @@ def get_random_quote(_role: str = Depends(require_user)) -> QuoteOut:
     return QuoteOut(**quote)
 
 
-@app.get("/v1/quotes/daily", response_model=QuoteOut, tags=["Quotes"])
+@app.get(
+    "/v1/quotes/daily",
+    response_model=QuoteOut,
+    tags=["Quotes"],
+    responses={
+        **USER_ERROR_RESPONSES,
+        404: {"model": ErrorResponse, "description": "No quotes available."},
+    },
+)
 def get_daily_quote(_role: str = Depends(require_user)) -> QuoteOut:
     """Return today's quote (same quote for the entire day)."""
     quote = database.get_daily_quote()
@@ -360,7 +395,12 @@ def get_daily_quote(_role: str = Depends(require_user)) -> QuoteOut:
     return QuoteOut(**quote)
 
 
-@app.get("/v1/quotes", response_model=list[QuoteOut], tags=["Quotes"])
+@app.get(
+    "/v1/quotes",
+    response_model=list[QuoteOut],
+    tags=["Quotes"],
+    responses=USER_ERROR_RESPONSES,
+)
 def list_quotes(_role: str = Depends(require_user)) -> list[QuoteOut]:
     """Return all quotes."""
     return [QuoteOut(**row) for row in database.list_quotes()]
@@ -371,6 +411,10 @@ def list_quotes(_role: str = Depends(require_user)) -> list[QuoteOut]:
     response_model=QuoteOut,
     status_code=status.HTTP_201_CREATED,
     tags=["Quotes"],
+    responses={
+        **ADMIN_ERROR_RESPONSES,
+        422: {"model": ErrorResponse, "description": "Input validation error."},
+    },
 )
 def create_quote(payload: QuoteCreate, role: str = Depends(require_admin)) -> QuoteOut:
     """Add a new quote (admin API key required)."""
@@ -382,6 +426,10 @@ def create_quote(payload: QuoteCreate, role: str = Depends(require_admin)) -> Qu
     "/v1/quotes/{quote_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     tags=["Quotes"],
+    responses={
+        **ADMIN_ERROR_RESPONSES,
+        404: {"model": ErrorResponse, "description": "Quote not found."},
+    },
 )
 def remove_quote(quote_id: int, _role: str = Depends(require_admin)) -> None:
     """Delete a quote by id (admin API key required)."""
