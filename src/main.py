@@ -2,11 +2,12 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src import database
+from src.auth import require_admin, require_user
 from src.schemas import ErrorResponse, HealthOut, QuoteCreate, QuoteOut
 
 
@@ -63,7 +64,7 @@ def health_check() -> HealthOut:
 
 
 @app.get("/v1/quotes/random", response_model=QuoteOut, tags=["Quotes"])
-def get_random_quote() -> QuoteOut:
+def get_random_quote(_role: str = Depends(require_user)) -> QuoteOut:
     """Return a random quote."""
     quote = database.get_random_quote()
     if quote is None:
@@ -72,7 +73,7 @@ def get_random_quote() -> QuoteOut:
 
 
 @app.get("/v1/quotes/daily", response_model=QuoteOut, tags=["Quotes"])
-def get_daily_quote() -> QuoteOut:
+def get_daily_quote(_role: str = Depends(require_user)) -> QuoteOut:
     """Return today's quote (same quote for the entire day)."""
     quote = database.get_daily_quote()
     if quote is None:
@@ -81,7 +82,7 @@ def get_daily_quote() -> QuoteOut:
 
 
 @app.get("/v1/quotes", response_model=list[QuoteOut], tags=["Quotes"])
-def list_quotes() -> list[QuoteOut]:
+def list_quotes(_role: str = Depends(require_user)) -> list[QuoteOut]:
     """Return all quotes."""
     return [QuoteOut(**row) for row in database.list_quotes()]
 
@@ -92,9 +93,9 @@ def list_quotes() -> list[QuoteOut]:
     status_code=status.HTTP_201_CREATED,
     tags=["Quotes"],
 )
-def create_quote(payload: QuoteCreate) -> QuoteOut:
-    """Add a new quote (admin authentication will be added in Step 5)."""
-    saved = database.add_quote(payload.text, payload.author, created_by="pending-auth")
+def create_quote(payload: QuoteCreate, role: str = Depends(require_admin)) -> QuoteOut:
+    """Add a new quote (admin API key required)."""
+    saved = database.add_quote(payload.text, payload.author, created_by=role)
     return QuoteOut(**saved)
 
 
@@ -103,8 +104,8 @@ def create_quote(payload: QuoteCreate) -> QuoteOut:
     status_code=status.HTTP_204_NO_CONTENT,
     tags=["Quotes"],
 )
-def remove_quote(quote_id: int) -> None:
-    """Delete a quote by id (admin authentication will be added in Step 5)."""
+def remove_quote(quote_id: int, _role: str = Depends(require_admin)) -> None:
+    """Delete a quote by id (admin API key required)."""
     deleted = database.delete_quote(quote_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Quote not found.")
