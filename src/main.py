@@ -1,6 +1,8 @@
 """Main FastAPI application for the Quote-of-the-Day API."""
 
 from contextlib import asynccontextmanager
+import time
+import uuid
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -8,7 +10,10 @@ from fastapi.responses import JSONResponse
 
 from src import database
 from src.auth import require_admin, require_user
+from src.observability import get_logger, is_rate_limited
 from src.schemas import ErrorResponse, HealthOut, QuoteCreate, QuoteOut
+
+logger = get_logger()
 
 
 @asynccontextmanager
@@ -57,10 +62,87 @@ async def unhandled_exception_handler(_request: Request, _exc: Exception) -> JSO
     )
 
 
+@app.middleware("http")
+async def request_logging_and_rate_limit(request: Request, call_next):
+    """Apply rate limiting, attach a request ID, and emit a JSON log line."""
+    request_id = uuid.uuid4().hex[:12]
+    client_ip = request.client.host if request.client else "unknown"
+    start = time.perf_counter()
+
+    # Do not rate-limit the health check so monitoring probes always work.
+    if request.url.path != "/health":
+        blocked, retry_after = is_rate_limited(client_ip)
+        if blocked:
+            response = error_response(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "RATE_LIMIT_EXCEEDED",
+                "Too many requests. Please slow down and try again shortly.",
+            )
+            response.headers["Retry-After"] = str(retry_after)
+            response.headers["X-Request-ID"] = request_id
+            duration_ms = round((time.perf_counter() - start) * 1000, 2)
+            logger.warning(
+                "request_blocked",
+                extra={
+                    "fields": {
+                        "request_id": request_id,
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status_code": 429,
+                        "duration_ms": duration_ms,
+                        "client_ip": client_ip,
+                    }
+                },
+            )
+            return response
+
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "unhandled_error",
+            extra={
+                "fields": {
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "client_ip": client_ip,
+                }
+            },
+        )
+        response = error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_ERROR",
+            "An unexpected error occurred.",
+        )
+
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "request_completed",
+        extra={
+            "fields": {
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+                "client_ip": client_ip,
+            }
+        },
+    )
+    return response
+
+
 @app.get("/health", response_model=HealthOut, tags=["System"])
-def health_check() -> HealthOut:
-    """Simple check to confirm the API is running."""
-    return HealthOut(status="ok")
+def health_check() -> HealthOut | JSONResponse:
+    """Confirm the API and SQLite database are both healthy."""
+    if not database.check_db():
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "degraded", "database": "unreachable"},
+        )
+    return HealthOut(status="ok", database="ok")
 
 
 @app.get("/v1/quotes/random", response_model=QuoteOut, tags=["Quotes"])

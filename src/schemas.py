@@ -24,6 +24,7 @@ class HealthOut(BaseModel):
     """Health check response."""
 
     status: str
+    database: str
 
 
 class ErrorDetail(BaseModel):

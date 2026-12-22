@@ -110,3 +110,13 @@ def delete_quote(quote_id: int) -> bool:
         cursor = conn.execute("DELETE FROM quotes WHERE id = ?", (quote_id,))
         conn.commit()
         return cursor.rowcount > 0
+
+
+def check_db() -> bool:
+    """Verify the SQLite database responds to a simple query."""
+    try:
+        with get_connection() as conn:
+            conn.execute("SELECT 1").fetchone()
+        return True
+    except sqlite3.Error:
+        return False
